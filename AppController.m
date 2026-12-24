@@ -472,6 +472,8 @@
             
             NSLog(@"Retrying helper tool connection...");
             [self.xpc performSelectorOnMainThread: @selector(connectToHelperTool) withObject: nil waitUntilDone: YES];
+            // the daemon may have missed today's bypass code registration while it was absent
+            [[SCBypassManager sharedManager] ensureTodaysCodeFile];
         } else {
             if (![SCMiscUtilities errorIsAuthCanceled: error]) {
                 NSLog(@"ERROR: Reinstalling daemon failed with error %@", error);
@@ -643,6 +645,7 @@
                 // ok, the new helper tool is installed! refresh the connection, then it's time to start the block
                 [self.xpc refreshConnectionAndRun:^{
                     NSLog(@"Refreshed connection and ready to start block!");
+                    [[SCBypassManager sharedManager] ensureTodaysCodeFile];
                     [self.xpc startBlockWithControllingUID: getuid()
                                                  blocklist: [self->defaults_ arrayForKey: @"Blocklist"]
                                                isAllowlist: [self->defaults_ boolForKey: @"BlockAsWhitelist"]
@@ -943,6 +946,7 @@
 
             [self.xpc refreshConnectionAndRun:^{
                 NSDate* midnight = [SCDailyLimitManager nextMidnightDate];
+                [[SCBypassManager sharedManager] ensureTodaysCodeFile];
 
                 if ([SCUIUtilities blockIsRunning]) {
                     // a block is already running (manual or another daily group):
