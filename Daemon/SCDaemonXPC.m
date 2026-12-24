@@ -65,6 +65,42 @@
     [SCDaemonBlockMethods updateBlockEndDate: newEndDate authorization: authData reply: reply];
 }
 
+- (void)registerDailyBypassCode:(NSString*)code authorization:(NSData *)authData reply:(void(^)(NSError* error))reply {
+    NSLog(@"XPC method called: registerDailyBypassCode");
+
+    NSError* error = [SCXPCAuthorization checkAuthorization: authData command: _cmd];
+    if (error != nil) {
+        if (![SCMiscUtilities errorIsAuthCanceled: error]) {
+            NSLog(@"ERROR: XPC authorization failed due to error %@", error);
+            [SCSentry captureError: error];
+        }
+        reply(error);
+        return;
+    } else {
+        NSLog(@"AUTHORIZATION ACCEPTED for registerDailyBypassCode with authData %@ and command %s", authData, sel_getName(_cmd));
+    }
+
+    [SCDaemonBlockMethods registerDailyBypassCode: code authorization: authData reply: reply];
+}
+
+- (void)bypassBlockWithCode:(NSString*)code seconds:(NSTimeInterval)seconds authorization:(NSData *)authData reply:(void(^)(NSError* error))reply {
+    NSLog(@"XPC method called: bypassBlockWithCode");
+
+    NSError* error = [SCXPCAuthorization checkAuthorization: authData command: _cmd];
+    if (error != nil) {
+        if (![SCMiscUtilities errorIsAuthCanceled: error]) {
+            NSLog(@"ERROR: XPC authorization failed due to error %@", error);
+            [SCSentry captureError: error];
+        }
+        reply(error);
+        return;
+    } else {
+        NSLog(@"AUTHORIZATION ACCEPTED for bypassBlockWithCode with authData %@ and command %s", authData, sel_getName(_cmd));
+    }
+
+    [SCDaemonBlockMethods bypassBlockWithCode: code seconds: seconds authorization: authData reply: reply];
+}
+
 // Part of the HelperToolProtocol.  Returns the version number of the tool.  Note that never
 // requires authorization.
 - (void)getVersionWithReply:(void(^)(NSString * version))reply {

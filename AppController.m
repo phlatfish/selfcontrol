@@ -31,11 +31,20 @@
 #import "SCXPCClient.h"
 #import "SCBlockFileReaderWriter.h"
 #import "SCUIUtilities.h"
+#import "SCDailyLimitManager.h"
+#import "SCDailyLimitGroup.h"
+#import "SCMenuBarController.h"
+#import "SCDailyLimitsWindowController.h"
+#import "SCBypassManager.h"
+#import "SCLoginItemManager.h"
 #import <TransformerKit/NSValueTransformer+TransformerKit.h>
 
 @interface AppController () {}
 
 @property (atomic, strong, readwrite) SCXPCClient* xpc;
+@property (nonatomic, strong) SCMenuBarController* menuBarController;
+@property (nonatomic, strong) SCDailyLimitsWindowController* dailyLimitsWindowController;
+@property (nonatomic, strong) NSTextField* dailyStatusLabel;
 
 @end
 
@@ -268,6 +277,8 @@
     editBlocklistButton_.title = editListString;
     editBlocklistMenuItem_.title = editListString;
 
+    [self updateDailyStatusLabel];
+
 	[refreshUILock_ unlock];
 }
 
@@ -346,7 +357,17 @@
 
 - (void)applicationDidFinishLaunching:(NSNotification *)aNotification {
 	[NSApplication sharedApplication].delegate = self;
-    
+
+    // if another copy of the app is already running (e.g. launched via the
+    // login agent), activate it and get out of the way
+    for (NSRunningApplication* runningApp in [NSRunningApplication runningApplicationsWithBundleIdentifier: [[NSBundle mainBundle] bundleIdentifier]]) {
+        if (runningApp != NSRunningApplication.currentApplication) {
+            [runningApp activateWithOptions: NSApplicationActivateAllWindows];
+            [NSApp terminate: nil];
+            return;
+        }
+    }
+
     [SCSentry startSentry: @"org.eyebeam.SelfControl"];
 
     settings_ = [SCSettings sharedSettings];
@@ -359,6 +380,10 @@
     // start up our daemon XPC
     self.xpc = [SCXPCClient new];
     [self.xpc connectToHelperTool];
+
+    // set up the daily active-time tracker, menu bar status item,
+    // launch-at-login agent, and daily bypass code
+    [self setupDailyLimitFeatures];
     
     // if we don't have a connection within 0.5 seconds,
     // OR we get back a connection with an old daemon version
@@ -471,15 +496,12 @@
 }
 
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed: (NSApplication*) theApplication {
-	// Hack to make the application terminate after the last window is closed, but
-	// INCLUDE the HUD-style timer window.
-	if([[timerWindowController_ window] isVisible])
+	// This app now runs as a persistent background agent (menu bar status item,
+	// daily time tracking, launch at login), so don't quit when windows close.
+	if (PFMoveIsInProgress())
 		return NO;
-    
-    if (PFMoveIsInProgress())
-        return NO;
-    
-	return YES;
+
+	return NO;
 }
 
 - (void)addToBlockList:(NSString*)host lock:(NSLock*)lock {
@@ -630,6 +652,8 @@
                             [SCUIUtilities presentError: error];
                         } else {
                             [SCSentry addBreadcrumb: @"Block started successfully" category:@"app"];
+                            // daemon is up now; register today's bypass code with it
+                            [[SCBypassManager sharedManager] ensureTodaysCodeFile];
                         }
                         
                         // get the new settings
@@ -802,5 +826,230 @@
     [[NSWorkspace sharedWorkspace] openURL: url];
 }
 
+#pragma mark - Daily limits / menu bar / bypass
+
+- (void)setupDailyLimitFeatures {
+    // start tracking active time on limited site groups
+    [[SCDailyLimitManager sharedManager] startTracking];
+
+    // menu bar status item
+    self.menuBarController = [[SCMenuBarController alloc] init];
+    self.menuBarController.delegate = self;
+
+    // make sure the login agent is installed/loaded if enabled
+    [[SCLoginItemManager sharedManager] synchronizeAgent];
+
+    // generate today's bypass code file (and try to register it with the daemon)
+    [[SCBypassManager sharedManager] ensureTodaysCodeFile];
+
+    // listen for exhausted daily budgets
+    [[NSNotificationCenter defaultCenter] addObserver: self
+                                             selector: @selector(handleDailyLimitGroupExhausted:)
+                                                 name: SCDailyLimitGroupExhaustedNotification
+                                               object: nil];
+
+    // refresh the in-window daily status label when usage changes
+    [[NSNotificationCenter defaultCenter] addObserver: self
+                                             selector: @selector(updateDailyStatusLabel)
+                                                 name: SCDailyLimitUsageDidChangeNotification
+                                               object: nil];
+
+    // add a small status line to the bottom of the main window
+    [self addDailyStatusLabelToMainWindow];
+    [self updateDailyStatusLabel];
+
+    // sync the "Launch at Login" main-menu checkbox with reality
+    [self syncLaunchAtLoginMenuItem];
+}
+
+- (void)addDailyStatusLabelToMainWindow {
+    NSView* content = [initialWindow_ contentView];
+    if (content == nil) return;
+
+    self.dailyStatusLabel = [[NSTextField alloc] initWithFrame: NSZeroRect];
+    self.dailyStatusLabel.editable = NO;
+    self.dailyStatusLabel.bezeled = NO;
+    self.dailyStatusLabel.drawsBackground = NO;
+    self.dailyStatusLabel.font = [NSFont systemFontOfSize: 11];
+    self.dailyStatusLabel.textColor = [NSColor secondaryLabelColor];
+    self.dailyStatusLabel.alignment = NSTextAlignmentCenter;
+    self.dailyStatusLabel.stringValue = @"";
+    self.dailyStatusLabel.autoresizingMask = NSViewWidthSizable | NSViewMaxYMargin;
+
+    CGFloat width = content.bounds.size.width;
+    self.dailyStatusLabel.frame = NSMakeRect(0, 6, width, 18);
+    [content addSubview: self.dailyStatusLabel];
+}
+
+- (void)updateDailyStatusLabel {
+    if (![NSThread isMainThread]) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self updateDailyStatusLabel];
+        });
+        return;
+    }
+    if (self.dailyStatusLabel == nil) return;
+
+    NSMutableArray<NSString*>* parts = [NSMutableArray array];
+    for (SCDailyLimitGroup* group in [[SCDailyLimitManager sharedManager] groups]) {
+        if (!group.enabled || group.dailyMinutes <= 0) continue;
+        NSTimeInterval remaining = [[SCDailyLimitManager sharedManager] remainingSecondsForGroup: group];
+        int totalMinutes = (int)floor(remaining / 60.0);
+        NSString* timeString;
+        if (totalMinutes >= 60) {
+            timeString = [NSString stringWithFormat: @"%dh %dm", totalMinutes / 60, totalMinutes % 60];
+        } else {
+            timeString = [NSString stringWithFormat: @"%dm", totalMinutes];
+        }
+        [parts addObject: [NSString stringWithFormat: @"%@: %@", group.name, timeString]];
+    }
+
+    if (parts.count == 0) {
+        self.dailyStatusLabel.stringValue = @"";
+    } else {
+        self.dailyStatusLabel.stringValue = [NSString stringWithFormat: @"Daily limits — %@", [parts componentsJoinedByString: @"  ·  "]];
+    }
+}
+
+- (void)handleDailyLimitGroupExhausted:(NSNotification*)note {
+    NSString* groupId = note.userInfo[@"GroupID"];
+    if (groupId == nil) return;
+    [NSThread detachNewThreadSelector: @selector(installDailyLimitBlockForGroupID:) toTarget: self withObject: groupId];
+}
+
+- (void)installDailyLimitBlockForGroupID:(NSString*)groupId {
+    @autoreleasepool {
+        SCDailyLimitGroup* group = [[SCDailyLimitManager sharedManager] groupWithID: groupId];
+        if (group == nil) return;
+
+        [self.xpc installDaemon:^(NSError * _Nonnull installError) {
+            if (installError != nil) {
+                if (![SCMiscUtilities errorIsAuthCanceled: installError]) {
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        [SCUIUtilities presentError: installError];
+                    });
+                }
+                return;
+            }
+
+            [self.xpc refreshConnectionAndRun:^{
+                NSDate* midnight = [SCDailyLimitManager nextMidnightDate];
+
+                if ([SCUIUtilities blockIsRunning]) {
+                    // a block is already running (manual or another daily group):
+                    // merge this group's domains into it and extend to midnight if needed
+                    SCSettings* settings = [SCSettings sharedSettings];
+                    if ([settings boolForKey: @"ActiveBlockAsWhitelist"]) {
+                        NSLog(@"Daily limit: can't append to an allowlist block; skipping %@", group.name);
+                        return;
+                    }
+
+                    NSMutableArray* merged = [[settings valueForKey: @"ActiveBlocklist"] mutableCopy];
+                    for (NSString* domain in group.domains) {
+                        if (![merged containsObject: domain]) {
+                            [merged addObject: domain];
+                        }
+                    }
+                    [self->settings_ synchronizeSettings];
+
+                    NSDate* currentEnd = [settings valueForKey: @"BlockEndDate"];
+                    if ([midnight timeIntervalSinceDate: currentEnd] > 0 &&
+                        [midnight timeIntervalSinceDate: currentEnd] <= 86400) {
+                        [self.xpc updateBlockEndDate: midnight reply:^(NSError * _Nonnull error) {
+                            if (error != nil) NSLog(@"Daily limit: failed to extend block to midnight: %@", error);
+                        }];
+                    }
+
+                    [self.xpc updateBlocklist: merged reply:^(NSError * _Nonnull error) {
+                        if (error != nil) {
+                            NSLog(@"Daily limit: failed to append domains to running block: %@", error);
+                        } else {
+                            [SCSentry addBreadcrumb: @"Appended daily-limit domains to running block" category:@"app"];
+                        }
+                    }];
+                } else {
+                    // no block running: start a fresh system-level block until midnight
+                    [self.xpc startBlockWithControllingUID: getuid()
+                                                 blocklist: group.domains
+                                               isAllowlist: NO
+                                                   endDate: midnight
+                                             blockSettings: @{
+                                                                @"ClearCaches": [self->defaults_ valueForKey: @"ClearCaches"],
+                                                                @"AllowLocalNetworks": [self->defaults_ valueForKey: @"AllowLocalNetworks"],
+                                                                @"EvaluateCommonSubdomains": [self->defaults_ valueForKey: @"EvaluateCommonSubdomains"],
+                                                                @"IncludeLinkedDomains": [self->defaults_ valueForKey: @"IncludeLinkedDomains"],
+                                                                @"BlockSoundShouldPlay": [self->defaults_ valueForKey: @"BlockSoundShouldPlay"],
+                                                                @"BlockSound": [self->defaults_ valueForKey: @"BlockSound"],
+                                                                @"EnableErrorReporting": [self->defaults_ valueForKey: @"EnableErrorReporting"]
+                                                            }
+                                                     reply:^(NSError * _Nonnull error) {
+                        if (error != nil) {
+                            dispatch_async(dispatch_get_main_queue(), ^{
+                                [SCUIUtilities presentError: error];
+                            });
+                        } else {
+                            [SCSentry addBreadcrumb: @"Daily-limit block started until midnight" category:@"app"];
+                        }
+                        [self->settings_ synchronizeSettings];
+                        dispatch_async(dispatch_get_main_queue(), ^{
+                            [self refreshUserInterface];
+                        });
+                    }];
+                }
+
+                // the daemon is definitely installed now; make sure it knows today's bypass code
+                [[SCBypassManager sharedManager] ensureTodaysCodeFile];
+            }];
+        }];
+    }
+}
+
+#pragma mark - Menu bar delegate
+
+- (void)menuBarShowMainWindow:(id)sender {
+    [initialWindow_ makeKeyAndOrderFront: self];
+    [NSApp activateIgnoringOtherApps: YES];
+}
+
+- (void)menuBarShowDailyLimitsWindow:(id)sender {
+    [self showDailyLimitsWindow: sender];
+}
+
+- (void)menuBarShowBypassWindow:(id)sender {
+    [self showBypassWindow: sender];
+}
+
+- (IBAction)showDailyLimitsWindow:(id)sender {
+    if (self.dailyLimitsWindowController == nil) {
+        self.dailyLimitsWindowController = [[SCDailyLimitsWindowController alloc] init];
+    }
+    [self.dailyLimitsWindowController showWindow: self];
+    [self.dailyLimitsWindowController.window makeKeyAndOrderFront: self];
+}
+
+- (IBAction)showBypassWindow:(id)sender {
+    [[SCBypassManager sharedManager] showBypassWindow];
+    // make sure today's code file exists and is registered before they try
+    [[SCBypassManager sharedManager] ensureTodaysCodeFile];
+}
+
+- (IBAction)toggleLaunchAtLogin:(id)sender {
+    SCLoginItemManager* manager = [SCLoginItemManager sharedManager];
+    [manager setLaunchAtLoginEnabled: ![manager launchAtLoginEnabled]];
+    [self syncLaunchAtLoginMenuItem];
+}
+
+- (void)syncLaunchAtLoginMenuItem {
+    BOOL enabled = [[SCLoginItemManager sharedManager] launchAtLoginEnabled];
+    for (NSMenuItem* item in NSApp.mainMenu.itemArray) {
+        NSMenu* submenu = item.submenu;
+        if (submenu == nil) continue;
+        for (NSMenuItem* subItem in submenu.itemArray) {
+            if ([subItem.title isEqualToString: @"Launch at Login"]) {
+                subItem.state = enabled ? NSControlStateValueOn : NSControlStateValueOff;
+            }
+        }
+    }
+}
 
 @end

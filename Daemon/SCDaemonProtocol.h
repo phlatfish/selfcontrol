@@ -23,6 +23,12 @@ NS_ASSUME_NONNULL_BEGIN
 // XPC method to get version of the installed daemon
 - (void)getVersionWithReply:(void(^)(NSString * version))reply;
 
+// XPC method to register today's daily bypass code (stores a hash only)
+- (void)registerDailyBypassCode:(NSString*)code authorization:(NSData *)authData reply:(void(^)(NSError* error))reply;
+
+// XPC method to temporarily lift the block using the daily bypass code
+- (void)bypassBlockWithCode:(NSString*)code seconds:(NSTimeInterval)seconds authorization:(NSData *)authData reply:(void(^)(NSError* error))reply;
+
 @end
 
 NS_ASSUME_NONNULL_END

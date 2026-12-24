@@ -22,6 +22,7 @@
 
 // Forward declaration to avoid compiler weirdness
 @class TimerWindowController;
+@protocol SCMenuBarControllerDelegate;
 
 #import <Cocoa/Cocoa.h>
 #import "DomainListWindowController.h"
@@ -31,10 +32,11 @@
 #import <unistd.h>
 #import "SCSettings.h"
 #import "SCDurationSlider.h"
+#import "SCMenuBarController.h"
 
 // The main controller for the SelfControl app, which includes several methods
 // to handle command flow and acts as delegate for the initial window.
-@interface AppController : NSObject <NSApplicationDelegate> {
+@interface AppController : NSObject <NSApplicationDelegate, SCMenuBarControllerDelegate> {
 	IBOutlet SCDurationSlider* blockDurationSlider_;
 	IBOutlet NSTextField* blockSliderTimeDisplayLabel_;
     IBOutlet NSTextField* blocklistTeaserLabel_;
@@ -130,5 +132,14 @@
 
 // opens the SelfControl Support Hub in the default browser
 - (IBAction)openSupportHub:(id)sender;
+
+// shows the daily website limits management window
+- (IBAction)showDailyLimitsWindow:(id)sender;
+
+// shows the emergency bypass dialog
+- (IBAction)showBypassWindow:(id)sender;
+
+// toggles the launch-at-login agent
+- (IBAction)toggleLaunchAtLogin:(id)sender;
 
 @end

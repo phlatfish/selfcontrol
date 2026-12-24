@@ -13,9 +13,38 @@
 #import "SCDaemon.h"
 #import "LaunchctlHelper.h"
 #import "HostFileBlockerSet.h"
+#import <CommonCrypto/CommonCrypto.h>
 
 NSTimeInterval METHOD_LOCK_TIMEOUT = 5.0;
 NSTimeInterval CHECKUP_LOCK_TIMEOUT = 0.5; // use a shorter lock timeout for checkups, because we'd prefer not to have tons pile up
+
+// settings keys for the daily bypass feature
+static NSString* const kBypassCodeHashKey = @"DailyBypassCodeHash";
+static NSString* const kBypassCodeDayKey = @"DailyBypassCodeDay";
+static NSString* const kBypassEndDateKey = @"BypassEndDate";
+
+static NSString* SCDaemonTodayKey(void) {
+    static NSDateFormatter* formatter = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        formatter = [NSDateFormatter new];
+        formatter.dateFormat = @"yyyy-MM-dd";
+        formatter.locale = [NSLocale localeWithLocaleIdentifier: @"en_US_POSIX"];
+    });
+    return [formatter stringFromDate: [NSDate date]];
+}
+
+static NSString* sha256HexForString(NSString* string) {
+    NSData* data = [string dataUsingEncoding: NSUTF8StringEncoding];
+    if (data == nil) return @"";
+    uint8_t digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(data.bytes, (CC_LONG)data.length, digest);
+    NSMutableString* output = [NSMutableString stringWithCapacity: CC_SHA256_DIGEST_LENGTH * 2];
+    for (int i = 0; i < CC_SHA256_DIGEST_LENGTH; i++) {
+        [output appendFormat: @"%02x", digest[i]];
+    }
+    return output;
+}
 
 @implementation SCDaemonBlockMethods
 
@@ -85,6 +114,8 @@ NSTimeInterval CHECKUP_LOCK_TIMEOUT = 0.5; // use a shorter lock timeout for che
     [settings setValue: blocklist forKey: @"ActiveBlocklist"];
     [settings setValue: @(isAllowlist) forKey: @"ActiveBlockAsWhitelist"];
     [settings setValue: endDate forKey: @"BlockEndDate"];
+    // a fresh block cancels any in-progress bypass window
+    [settings setValue: nil forKey: kBypassEndDateKey];
     
     // update all the settings for the block, which we're basically just copying from defaults to settings
     [settings setValue: blockSettings[@"ClearCaches"] forKey: @"ClearCaches"];
@@ -279,6 +310,36 @@ NSTimeInterval CHECKUP_LOCK_TIMEOUT = 0.5; // use a shorter lock timeout for che
     
     [SCSentry addBreadcrumb: @"Daemon method checkupBlock called" category: @"daemon"];
 
+    // Handle the daily-bypass state machine first: while a bypass window is
+    // active the block rules are intentionally suspended, and when it expires
+    // we must re-install them ourselves (the normal "block expired" logic
+    // doesn't apply because BlockEndDate is still in the future).
+    SCSettings* bypassSettings = [SCSettings sharedSettings];
+    id bypassEndValue = [bypassSettings valueForKey: kBypassEndDateKey];
+    if ([bypassEndValue isKindOfClass: [NSDate class]]) {
+        NSDate* bypassEndDate = (NSDate*)bypassEndValue;
+        if ([bypassEndDate timeIntervalSinceNow] > 0) {
+            // bypass still active: keep the rules suspended. BlockIsRunning
+            // stays @YES so the app UI still shows the block as active;
+            // checkupBlock returns early here so the integrity check can't
+            // re-add the rules. If something re-added them anyway, suspend again.
+            if ([SCBlockUtilities blockRulesFoundOnSystem]) {
+                [SCDaemonBlockMethods suspendBlockRules];
+            }
+            [[SCDaemon sharedDaemon] resetInactivityTimer];
+            [self.daemonMethodLock unlock];
+            return;
+        }
+
+        // bypass window just expired: clear the marker, then either resume
+        // the original block or remove it entirely if it ran out meanwhile
+        [bypassSettings setValue: nil forKey: kBypassEndDateKey];
+        [SCDaemonBlockMethods resumeBlockFromBypass];
+        [[SCDaemon sharedDaemon] resetInactivityTimer];
+        [self.daemonMethodLock unlock];
+        return;
+    }
+
     NSTimeInterval integrityCheckIntervalSecs = 15.0;
     static NSDate* lastBlockIntegrityCheck;
     if (lastBlockIntegrityCheck == nil) {
@@ -337,6 +398,142 @@ NSTimeInterval CHECKUP_LOCK_TIMEOUT = 0.5; // use a shorter lock timeout for che
     if (shouldRunIntegrityCheck) {
         [SCDaemonBlockMethods checkBlockIntegrity];
     }
+}
+
++ (void)registerDailyBypassCode:(NSString*)code authorization:(NSData *)authData reply:(void(^)(NSError* error))reply {
+    if (![SCDaemonBlockMethods lockOrTimeout: reply]) {
+        return;
+    }
+
+    [SCSentry addBreadcrumb: @"Daemon method registerDailyBypassCode called" category: @"daemon"];
+
+    SCSettings* settings = [SCSettings sharedSettings];
+
+    // we only ever store a hash of the code, never the code itself
+    [settings setValue: sha256HexForString(code) forKey: kBypassCodeHashKey];
+    [settings setValue: SCDaemonTodayKey() forKey: kBypassCodeDayKey];
+
+    NSError* syncErr = [settings syncSettingsAndWait: 5];
+    if (syncErr != nil) {
+        NSLog(@"WARNING: Sync failed or timed out with error %@ after registering bypass code", syncErr);
+        [SCSentry captureError: syncErr];
+        reply(syncErr);
+        [self.daemonMethodLock unlock];
+        return;
+    }
+
+    [SCSentry addBreadcrumb: @"Daemon registered daily bypass code" category: @"daemon"];
+    NSLog(@"INFO: Daily bypass code registered.");
+    reply(nil);
+
+    [[SCDaemon sharedDaemon] resetInactivityTimer];
+    [self.daemonMethodLock unlock];
+}
+
++ (void)bypassBlockWithCode:(NSString*)code seconds:(NSTimeInterval)seconds authorization:(NSData *)authData reply:(void(^)(NSError* error))reply {
+    if (![SCDaemonBlockMethods lockOrTimeout: reply]) {
+        return;
+    }
+
+    [SCSentry addBreadcrumb: @"Daemon method bypassBlockWithCode called" category: @"daemon"];
+
+    SCSettings* settings = [SCSettings sharedSettings];
+
+    if (code == nil || code.length != 32) {
+        NSLog(@"WARNING: Bypass attempted with malformed code");
+        NSError* err = [NSError errorWithDomain: @"org.eyebeam.SelfControl" code: 1002
+                                        userInfo: @{@"NSLocalizedDescriptionKey": @"Incorrect bypass code. Check the code file in your Documents folder — it changes every day."}];
+        reply(err);
+        [self.daemonMethodLock unlock];
+        return;
+    }
+
+    // verify the typed code against today's registered hash.
+    // the code is only valid for the day it was generated.
+    NSString* expectedHash = [settings valueForKey: kBypassCodeHashKey];
+    NSString* codeDay = [settings valueForKey: kBypassCodeDayKey];
+    NSString* typedHash = sha256HexForString(code);
+
+    if (expectedHash == nil || ![codeDay isEqualToString: SCDaemonTodayKey()] || ![typedHash isEqualToString: expectedHash]) {
+        NSLog(@"WARNING: Bypass attempted with invalid or expired code");
+        NSError* err = [NSError errorWithDomain: @"org.eyebeam.SelfControl" code: 1002
+                                        userInfo: @{@"NSLocalizedDescriptionKey": @"Incorrect bypass code. Check the code file in your Documents folder — it changes every day."}];
+        reply(err);
+        [self.daemonMethodLock unlock];
+        return;
+    }
+
+    if (![SCBlockUtilities modernBlockIsRunning]) {
+        NSLog(@"ERROR: Bypass attempted but no modern block is running");
+        NSError* err = [NSError errorWithDomain: @"org.eyebeam.SelfControl" code: 1003
+                                        userInfo: @{@"NSLocalizedDescriptionKey": @"No block is currently running, so there's nothing to bypass."}];
+        reply(err);
+        [self.daemonMethodLock unlock];
+        return;
+    }
+
+    // clamp the bypass window to something sane (the app always asks for 12 min)
+    seconds = MIN(MAX(seconds, 1.0 * 60.0), 24.0 * 60.0 * 60.0);
+
+    // suspend the rules but keep all block settings (blocklist, end date,
+    // BlockIsRunning) so the block looks active to the UI and we can restore
+    // the rules when the window expires
+    [SCDaemonBlockMethods suspendBlockRules];
+
+    [settings setValue: [NSDate dateWithTimeIntervalSinceNow: seconds] forKey: kBypassEndDateKey];
+
+    NSError* syncErr = [settings syncSettingsAndWait: 5];
+    if (syncErr != nil) {
+        NSLog(@"WARNING: Sync failed or timed out with error %@ after bypass", syncErr);
+        [SCSentry captureError: syncErr];
+    }
+
+    [SCHelperToolUtilities sendConfigurationChangedNotification];
+
+    [SCSentry addBreadcrumb: @"Daemon suspended block for bypass" category: @"daemon"];
+    NSLog(@"INFO: Block suspended for %f second bypass window.", seconds);
+    reply(nil);
+
+    [[SCDaemon sharedDaemon] resetInactivityTimer];
+    [self.daemonMethodLock unlock];
+}
+
++ (void)suspendBlockRules {
+    // same mechanics as BlockManager's clearBlock, minus the settings changes
+    PacketFilter* pf = [[PacketFilter alloc] init];
+    [pf stopBlock: false];
+
+    HostFileBlockerSet* hostBlockerSet = [[HostFileBlockerSet alloc] init];
+    [hostBlockerSet removeSelfControlBlock];
+    [hostBlockerSet writeNewFileContents];
+    [hostBlockerSet revertFileContentsToDisk];
+}
+
++ (void)resumeBlockFromBypass {
+    SCSettings* settings = [SCSettings sharedSettings];
+
+    if ([SCBlockUtilities currentBlockIsExpired]) {
+        // the original block ran out while we were bypassed; remove it fully
+        NSLog(@"INFO: Block expired during bypass window; removing block.");
+        [SCHelperToolUtilities removeBlock];
+        [SCHelperToolUtilities sendConfigurationChangedNotification];
+        return;
+    }
+
+    // re-install the firewall + hosts rules from the preserved settings
+    NSLog(@"INFO: Bypass window expired; re-installing block rules.");
+    [SCHelperToolUtilities installBlockRulesFromSettings];
+    [settings setValue: @YES forKey: @"BlockIsRunning"];
+
+    NSError* syncErr = [settings syncSettingsAndWait: 5];
+    if (syncErr != nil) {
+        NSLog(@"WARNING: Sync failed or timed out with error %@ after bypass resume", syncErr);
+        [SCSentry captureError: syncErr];
+    }
+
+    [SCHelperToolUtilities sendConfigurationChangedNotification];
+
+    [SCSentry addBreadcrumb: @"Daemon resumed block after bypass" category: @"daemon"];
 }
 
 + (void)checkBlockIntegrity {

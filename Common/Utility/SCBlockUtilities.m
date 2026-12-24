@@ -6,6 +6,7 @@
 //
 
 #import "SCBlockUtilities.h"
+#import "SCSettings.h"
 #import "HostFileBlocker.h"
 #import "PacketFilter.h"
 
@@ -65,12 +66,19 @@
     return [PacketFilter blockFoundInPF] || [HostFileBlocker blockFoundInHostsFile];
 }
 
++ (BOOL)bypassIsActive {
+    id bypassEnd = [[SCSettings sharedSettings] valueForKey: @"BypassEndDate"];
+    return [bypassEnd isKindOfClass: [NSDate class]] && [(NSDate*)bypassEnd timeIntervalSinceNow] > 0;
+}
+
 + (void) removeBlockFromSettings {
     SCSettings* settings = [SCSettings sharedSettings];
     [settings setValue: @NO forKey: @"BlockIsRunning"];
     [settings setValue: nil forKey: @"BlockEndDate"];
     [settings setValue: nil forKey: @"ActiveBlocklist"];
     [settings setValue: nil forKey: @"ActiveBlockAsWhitelist"];
+    // a removed block must not be resurrected by an in-progress bypass window
+    [settings setValue: nil forKey: @"BypassEndDate"];
 }
 
 @end

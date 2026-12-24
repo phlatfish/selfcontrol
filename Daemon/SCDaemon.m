@@ -60,7 +60,7 @@ float const INACTIVITY_LIMIT_SECS = 60 * 2; // 2 minutes
     // we do NOT run checkup if there's no block, because it can result
     // in the daemon actually unloading itself before the app has a chance
     // to start the block
-    if ([SCBlockUtilities anyBlockIsRunning] || [SCBlockUtilities blockRulesFoundOnSystem]) {
+    if ([SCBlockUtilities anyBlockIsRunning] || [SCBlockUtilities blockRulesFoundOnSystem] || [SCBlockUtilities bypassIsActive]) {
         [self startCheckupTimer];
     }
     
@@ -113,7 +113,9 @@ float const INACTIVITY_LIMIT_SECS = 60 * 2; // 2 minutes
         if ([[NSDate date] timeIntervalSinceDate: self.lastActivityDate] > INACTIVITY_LIMIT_SECS) {
             // if we're inactive but also there's a block running, that's a bad thing
             // start the checkups going again - unclear why they would've stopped
-            if ([SCBlockUtilities anyBlockIsRunning] || [SCBlockUtilities blockRulesFoundOnSystem]) {
+            // (a bypass window also counts as "block running" for these purposes,
+            // since we must stay alive to re-install the rules when it expires)
+            if ([SCBlockUtilities anyBlockIsRunning] || [SCBlockUtilities blockRulesFoundOnSystem] || [SCBlockUtilities bypassIsActive]) {
                 [self startCheckupTimer];
                 [SCDaemonBlockMethods checkupBlock];
                 return;
@@ -159,7 +161,10 @@ float const INACTIVITY_LIMIT_SECS = 60 * 2; // 2 minutes
     SecRequirementRef isSelfControlApp;
     // versions before 4.0 didn't have hardened code signing, so aren't trustworthy to talk to the daemon
     // (plus the daemon didn't exist before 4.0 so there's really no reason they should want to run it!)
-    SecRequirementCreateWithString(CFSTR("anchor apple generic and (identifier \"org.eyebeam.SelfControl\" or identifier \"org.eyebeam.selfcontrol-cli\") and info [CFBundleVersion] >= \"407\" and (certificate leaf[field.1.2.840.113635.100.6.1.9] /* exists */ or certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = EG6ZYP3AQH)"), kSecCSDefaultFlags, &isSelfControlApp);
+    // NOTE: this fork is built and run locally without the original
+    // SelfControl signing certificate, so we match clients by bundle
+    // identifier only rather than requiring a specific Apple-issued cert.
+    SecRequirementCreateWithString(CFSTR("(identifier \"org.eyebeam.SelfControl\" or identifier \"org.eyebeam.selfcontrol-cli\")"), kSecCSDefaultFlags, &isSelfControlApp);
     OSStatus clientValidityStatus = SecCodeCheckValidity(guest, kSecCSDefaultFlags, isSelfControlApp);
     
     CFRelease(guest);

@@ -107,11 +107,25 @@ static NSDictionary* kAuthorizationRuleAuthenticateAsAdmin2MinTimeout;
                 @"prompt shown when user is required to authorize to modify their block"
             )
         };
-        
+        // The daily bypass code is itself the authorization: it only exists in the
+        // user's Documents folder and changes every day, so these rights are "allow"
+        // (no password prompt). The daemon still verifies the typed code before
+        // lifting the block.
+        NSDictionary* bypassCommandInfo = @{
+            kCommandKeyAuthRightName    : @"org.eyebeam.SelfControl.bypassBlock",
+            kCommandKeyAuthRightDefault : @{@"class": @"allow"},
+            kCommandKeyAuthRightDesc    : NSLocalizedString(
+                @"SelfControl bypass code authorization",
+                @"authorization right description for the daily bypass code"
+            )
+        };
+
         sCommandInfo = @{
             NSStringFromSelector(@selector(startBlockWithControllingUID:blocklist:isAllowlist:endDate:blockSettings:authorization:reply:)) : startBlockCommandInfo,
             NSStringFromSelector(@selector(updateBlocklist:authorization:reply:)) : modifyBlockCommandInfo,
-            NSStringFromSelector(@selector(updateBlockEndDate:authorization:reply:)) : modifyBlockCommandInfo
+            NSStringFromSelector(@selector(updateBlockEndDate:authorization:reply:)) : modifyBlockCommandInfo,
+            NSStringFromSelector(@selector(registerDailyBypassCode:authorization:reply:)) : bypassCommandInfo,
+            NSStringFromSelector(@selector(bypassBlockWithCode:seconds:authorization:reply:)) : bypassCommandInfo
             #pragma clang diagnostic pop
         };
     });

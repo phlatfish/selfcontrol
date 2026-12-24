@@ -7,6 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		DA1100000000000000000010 /* SCDailyLimitGroup.m in Sources */ = {isa = PBXBuildFile; fileRef = DA1100000000000000000002 /* SCDailyLimitGroup.m */; };
+		DA1100000000000000000011 /* SCDailyLimitManager.m in Sources */ = {isa = PBXBuildFile; fileRef = DA1100000000000000000004 /* SCDailyLimitManager.m */; };
+		DA1100000000000000000012 /* SCMenuBarController.m in Sources */ = {isa = PBXBuildFile; fileRef = DA1100000000000000000006 /* SCMenuBarController.m */; };
+		DA1100000000000000000013 /* SCDailyLimitsWindowController.m in Sources */ = {isa = PBXBuildFile; fileRef = DA1100000000000000000008 /* SCDailyLimitsWindowController.m */; };
+		DA1100000000000000000014 /* SCBypassManager.m in Sources */ = {isa = PBXBuildFile; fileRef = DA110000000000000000000A /* SCBypassManager.m */; };
+		DA1100000000000000000015 /* SCLoginItemManager.m in Sources */ = {isa = PBXBuildFile; fileRef = DA110000000000000000000C /* SCLoginItemManager.m */; };
 		5E6BEEBB5C6E29DADDB344CF /* libPods-selfcontrol-cli.a in Frameworks */ = {isa = PBXBuildFile; fileRef = C85A094F15E20A0DB58665A8 /* libPods-selfcontrol-cli.a */; };
 		63BAC9E58A69B15D342B0E29 /* libPods-org.eyebeam.selfcontrold.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 8BF3973D41997900DF147B24 /* libPods-org.eyebeam.selfcontrold.a */; };
 		8CA8987104D2956493D6AF6B /* Pods_SelfControl_SelfControlTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F41DEF1E3926B4CF3AE2B76C /* Pods_SelfControl_SelfControlTests.framework */; };
@@ -1461,6 +1467,18 @@
 		CBE5C40A0F4D4531003DB900 /* ButtonWithPopupMenu.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ButtonWithPopupMenu.m; sourceTree = "<group>"; };
 		CBEE50BF0F48C21F00F5DF1C /* TimerWindowController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TimerWindowController.h; sourceTree = "<group>"; };
 		CBEE50C00F48C21F00F5DF1C /* TimerWindowController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TimerWindowController.m; sourceTree = "<group>"; };
+		DA1100000000000000000001 /* SCDailyLimitGroup.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCDailyLimitGroup.h; sourceTree = "<group>"; };
+		DA1100000000000000000002 /* SCDailyLimitGroup.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCDailyLimitGroup.m; sourceTree = "<group>"; };
+		DA1100000000000000000003 /* SCDailyLimitManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCDailyLimitManager.h; sourceTree = "<group>"; };
+		DA1100000000000000000004 /* SCDailyLimitManager.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCDailyLimitManager.m; sourceTree = "<group>"; };
+		DA1100000000000000000005 /* SCMenuBarController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCMenuBarController.h; sourceTree = "<group>"; };
+		DA1100000000000000000006 /* SCMenuBarController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCMenuBarController.m; sourceTree = "<group>"; };
+		DA1100000000000000000007 /* SCDailyLimitsWindowController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCDailyLimitsWindowController.h; sourceTree = "<group>"; };
+		DA1100000000000000000008 /* SCDailyLimitsWindowController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCDailyLimitsWindowController.m; sourceTree = "<group>"; };
+		DA1100000000000000000009 /* SCBypassManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCBypassManager.h; sourceTree = "<group>"; };
+		DA110000000000000000000A /* SCBypassManager.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCBypassManager.m; sourceTree = "<group>"; };
+		DA110000000000000000000B /* SCLoginItemManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCLoginItemManager.h; sourceTree = "<group>"; };
+		DA110000000000000000000C /* SCLoginItemManager.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCLoginItemManager.m; sourceTree = "<group>"; };
 		CBF3B572217BADD7006D5F52 /* SCSettings.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCSettings.h; sourceTree = "<group>"; };
 		CBF3B573217BADD7006D5F52 /* SCSettings.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCSettings.m; sourceTree = "<group>"; };
 		D0BABA9759C378EE7C619F91 /* Pods-SCKillerHelper.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SCKillerHelper.debug.xcconfig"; path = "Pods/Target Support Files/Pods-SCKillerHelper/Pods-SCKillerHelper.debug.xcconfig"; sourceTree = "<group>"; };
@@ -1710,6 +1728,18 @@
 				CBC2F8570F4672FE00CF2A42 /* LaunchctlHelper.m */,
 				CB5DFCB52251DD1F0084CEC2 /* SCConstants.h */,
 				CB5DFCB62251DD1F0084CEC2 /* SCConstants.m */,
+				DA1100000000000000000001 /* SCDailyLimitGroup.h */,
+				DA1100000000000000000002 /* SCDailyLimitGroup.m */,
+				DA1100000000000000000003 /* SCDailyLimitManager.h */,
+				DA1100000000000000000004 /* SCDailyLimitManager.m */,
+				DA1100000000000000000005 /* SCMenuBarController.h */,
+				DA1100000000000000000006 /* SCMenuBarController.m */,
+				DA1100000000000000000007 /* SCDailyLimitsWindowController.h */,
+				DA1100000000000000000008 /* SCDailyLimitsWindowController.m */,
+				DA1100000000000000000009 /* SCBypassManager.h */,
+				DA110000000000000000000A /* SCBypassManager.m */,
+				DA110000000000000000000B /* SCLoginItemManager.h */,
+				DA110000000000000000000C /* SCLoginItemManager.m */,
 				F5B8CBEB19EE21340026F3A5 /* Formatters */,
 			);
 			name = "App Classes";
@@ -3725,6 +3755,12 @@
 				CB81A9D025B7C269006956F7 /* SCBlockUtilities.m in Sources */,
 				CBB7DEEA0F53313F00ABF3EA /* DomainListWindowController.m in Sources */,
 				CB953114262BC64F000C8309 /* SCDurationSlider.m in Sources */,
+				DA1100000000000000000010 /* SCDailyLimitGroup.m in Sources */,
+				DA1100000000000000000011 /* SCDailyLimitManager.m in Sources */,
+				DA1100000000000000000012 /* SCMenuBarController.m in Sources */,
+				DA1100000000000000000013 /* SCDailyLimitsWindowController.m in Sources */,
+				DA1100000000000000000014 /* SCBypassManager.m in Sources */,
+				DA1100000000000000000015 /* SCLoginItemManager.m in Sources */,
 				CBF3B574217BADD7006D5F52 /* SCSettings.m in Sources */,
 				CB25806616C237F10059C99A /* NSString+IPAddress.m in Sources */,
 			);

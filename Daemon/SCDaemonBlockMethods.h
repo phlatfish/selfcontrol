@@ -29,6 +29,21 @@ NS_ASSUME_NONNULL_BEGIN
 // (i.e. extends the block)
 + (void)updateBlockEndDate:(NSDate*)newEndDate authorization:(NSData *)authData reply:(void(^)(NSError* error))reply;
 
+// registers today's daily bypass code with the daemon (stores a hash only)
++ (void)registerDailyBypassCode:(NSString*)code authorization:(NSData *)authData reply:(void(^)(NSError* error))reply;
+
+// lifts the block for the given number of seconds if the typed code matches
+// today's registered bypass code
++ (void)bypassBlockWithCode:(NSString*)code seconds:(NSTimeInterval)seconds authorization:(NSData *)authData reply:(void(^)(NSError* error))reply;
+
+// clears the firewall/hosts rules while leaving block settings intact,
+// used for the timed bypass suspension
++ (void)suspendBlockRules;
+
+// re-installs the block rules after a bypass window expires
+// (or fully removes the block if it expired during the bypass)
++ (void)resumeBlockFromBypass;
+
 + (void)checkBlockIntegrity;
 
 @end

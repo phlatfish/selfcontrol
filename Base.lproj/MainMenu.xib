@@ -109,6 +109,28 @@
                         </items>
                     </menu>
                 </menuItem>
+                <menuItem title="Limits" id="920">
+                    <menu key="submenu" title="Limits" id="921">
+                        <items>
+                            <menuItem title="Daily Limits…" id="922">
+                                <connections>
+                                    <action selector="showDailyLimitsWindow:" target="469" id="923"/>
+                                </connections>
+                            </menuItem>
+                            <menuItem title="Emergency Bypass…" id="924">
+                                <connections>
+                                    <action selector="showBypassWindow:" target="469" id="925"/>
+                                </connections>
+                            </menuItem>
+                            <menuItem isSeparatorItem="YES" id="926"/>
+                            <menuItem title="Launch at Login" id="927">
+                                <connections>
+                                    <action selector="toggleLaunchAtLogin:" target="469" id="928"/>
+                                </connections>
+                            </menuItem>
+                        </items>
+                    </menu>
+                </menuItem>
                 <menuItem title="File" id="865">
                     <modifierMask key="keyEquivalentModifierMask"/>
                     <menu key="submenu" title="File" id="866">

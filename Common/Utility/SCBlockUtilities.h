@@ -20,6 +20,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (BOOL)blockRulesFoundOnSystem;
 
+// returns YES while a timed bypass window is active (block rules suspended)
++ (BOOL)bypassIsActive;
+
 + (void)removeBlockFromSettings;
 
 @end
