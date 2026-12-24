@@ -91,7 +91,9 @@ static const NSTimeInterval LOW_TIME_WARNING_SECS = 60.0;
     }];
 
     dispatch_async(trackingQueue, ^{
-        [self performTrackingTick];
+        @autoreleasepool {
+            [self trackingTick];
+        }
     });
 }
 

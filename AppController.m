@@ -360,8 +360,9 @@
 
     // if another copy of the app is already running (e.g. launched via the
     // login agent), activate it and get out of the way
+    pid_t myPid = [[NSProcessInfo processInfo] processIdentifier];
     for (NSRunningApplication* runningApp in [NSRunningApplication runningApplicationsWithBundleIdentifier: [[NSBundle mainBundle] bundleIdentifier]]) {
-        if (runningApp != NSRunningApplication.currentApplication) {
+        if (runningApp.processIdentifier != myPid) {
             [runningApp activateWithOptions: NSApplicationActivateAllWindows];
             [NSApp terminate: nil];
             return;
@@ -588,6 +589,14 @@
 	[[NSDistributedNotificationCenter defaultCenter] removeObserver: self
 															   name: @"SCConfigurationChangedNotification"
 															 object: nil];
+}
+
+- (BOOL)applicationShouldHandleReopen:(NSApplication *)sender hasVisibleWindows:(BOOL)flag {
+    if (!flag && initialWindow_ != nil) {
+        [initialWindow_ makeKeyAndOrderFront: self];
+        [NSApp activateIgnoringOtherApps: YES];
+    }
+    return YES;
 }
 
 - (id)initialWindow {

@@ -48,7 +48,6 @@ static NSString* const kBypassCodeAlphabet = @"ABCDEFGHJKMNPQRSTUVWXYZabcdefghij
             sharedEditor = [[SCNoPasteFieldEditor alloc] init];
         }
         [sharedEditor setDelegate: anObject];
-        [sharedEditor setString: [anObject stringValue]];
         return sharedEditor;
     }
     return [super fieldEditor: createFlag forObject: anObject];
