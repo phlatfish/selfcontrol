@@ -109,9 +109,15 @@
                         </items>
                     </menu>
                 </menuItem>
-                <menuItem title="Limits" id="920">
-                    <menu key="submenu" title="Limits" id="921">
+                <menuItem title="Focus" id="920">
+                    <menu key="submenu" title="Focus" id="921">
                         <items>
+                            <menuItem title="Special Focus Mode…" id="930">
+                                <connections>
+                                    <action selector="menuBarShowMainWindow:" target="469" id="931"/>
+                                </connections>
+                            </menuItem>
+                            <menuItem isSeparatorItem="YES" id="932"/>
                             <menuItem title="Daily Limits…" id="922">
                                 <connections>
                                     <action selector="showDailyLimitsWindow:" target="469" id="923"/>
@@ -297,7 +303,7 @@
                         <constraints>
                             <constraint firstAttribute="width" relation="greaterThanOrEqual" constant="110" id="Wgy-0n-fJ9"/>
                         </constraints>
-                        <buttonCell key="cell" type="push" title="Start Block" bezelStyle="rounded" alignment="center" borderStyle="border" inset="2" id="542">
+                        <buttonCell key="cell" type="push" title="Start Focus Mode" bezelStyle="rounded" alignment="center" borderStyle="border" inset="2" id="542">
                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
                             <font key="font" metaFont="system"/>
                             <string key="keyEquivalent" base64-UTF8="YES">
@@ -310,7 +316,7 @@ DQ
                     </button>
                     <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="JfI-b0-nf0" userLabel="Blocklist teaser label">
                         <rect key="frame" x="17" y="13" width="442" height="16"/>
-                        <textFieldCell key="cell" lineBreakMode="truncatingTail" title="Blocking no sites (list is empty)" id="Yrz-Er-8xN">
+                        <textFieldCell key="cell" lineBreakMode="truncatingTail" title="No sites in blocklist" id="Yrz-Er-8xN">
                             <font key="font" metaFont="system"/>
                             <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
                             <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>

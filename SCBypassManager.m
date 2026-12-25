@@ -59,6 +59,8 @@ static NSString* const kBypassCodeAlphabet = @"ABCDEFGHJKMNPQRSTUVWXYZabcdefghij
 
 @interface SCBypassWindowController : NSWindowController <NSTextFieldDelegate> {
     NSTextField* codeField;
+    NSTextField* revealedCodeLabel;
+    NSButton* revealCodeToggle;
     NSButton* unblockButton;
     NSTextField* statusLabel;
     SCBypassManager* manager;
@@ -68,7 +70,7 @@ static NSString* const kBypassCodeAlphabet = @"ABCDEFGHJKMNPQRSTUVWXYZabcdefghij
 @implementation SCBypassWindowController
 
 - (instancetype)initWithManager:(SCBypassManager*)theManager {
-    NSRect frame = NSMakeRect(0, 0, 460, 210);
+    NSRect frame = NSMakeRect(0, 0, 460, 250);
     NSWindow* window = [[SCNoPasteWindow alloc] initWithContentRect: frame
                                                          styleMask: (NSWindowStyleMaskTitled | NSWindowStyleMaskClosable)
                                                            backing: NSBackingStoreBuffered
@@ -93,16 +95,16 @@ static NSString* const kBypassCodeAlphabet = @"ABCDEFGHJKMNPQRSTUVWXYZabcdefghij
     NSFont* bodyFont = [NSFont systemFontOfSize: 13];
     NSFont* smallFont = [NSFont systemFontOfSize: 11];
 
-    NSTextField* intro = [[NSTextField alloc] initWithFrame: NSMakeRect(20, 165, 420, 40)];
+    NSTextField* intro = [[NSTextField alloc] initWithFrame: NSMakeRect(20, 185, 420, 45)];
     intro.editable = NO;
     intro.bezeled = NO;
     intro.drawsBackground = NO;
     intro.font = smallFont;
-    intro.stringValue = @"If you're in crisis and need access right now, type the bypass code from your Documents folder. This lifts the block for exactly 12 minutes, then it comes back on automatically. The code changes every day and must be typed by hand — pasting is disabled.";
+    intro.stringValue = @"If you're in crisis and need access right now, type the bypass code from your Documents folder. This lifts all blocking — focus mode and daily limits — for exactly 12 minutes, then it comes back on automatically. The code changes every day and must be typed by hand — pasting is disabled.";
     intro.maximumNumberOfLines = 3;
     [content addSubview: intro];
 
-    NSTextField* label = [[NSTextField alloc] initWithFrame: NSMakeRect(20, 125, 120, 22)];
+    NSTextField* label = [[NSTextField alloc] initWithFrame: NSMakeRect(20, 150, 120, 20)];
     label.editable = NO;
     label.bezeled = NO;
     label.drawsBackground = NO;
@@ -110,7 +112,7 @@ static NSString* const kBypassCodeAlphabet = @"ABCDEFGHJKMNPQRSTUVWXYZabcdefghij
     label.stringValue = @"Bypass code:";
     [content addSubview: label];
 
-    codeField = [[NSTextField alloc] initWithFrame: NSMakeRect(20, 95, 300, 26)];
+    codeField = [[NSTextField alloc] initWithFrame: NSMakeRect(20, 118, 300, 28)];
     codeField.font = [NSFont monospacedSystemFontOfSize: 16 weight: NSFontWeightRegular];
     codeField.placeholderString = @"Type 32-character code";
     codeField.delegate = self;
@@ -118,28 +120,46 @@ static NSString* const kBypassCodeAlphabet = @"ABCDEFGHJKMNPQRSTUVWXYZabcdefghij
     [codeField registerForDraggedTypes: @[]];
     [content addSubview: codeField];
 
-    unblockButton = [[NSButton alloc] initWithFrame: NSMakeRect(330, 92, 110, 32)];
+    // shows today's code under the field so it can be compared while typing
+    revealedCodeLabel = [[NSTextField alloc] initWithFrame: NSMakeRect(20, 88, 420, 24)];
+    revealedCodeLabel.editable = NO;
+    revealedCodeLabel.bezeled = NO;
+    revealedCodeLabel.drawsBackground = NO;
+    revealedCodeLabel.font = [NSFont monospacedSystemFontOfSize: 12 weight: NSFontWeightRegular];
+    revealedCodeLabel.textColor = [NSColor secondaryLabelColor];
+    revealedCodeLabel.stringValue = @"";
+    revealedCodeLabel.hidden = YES;
+    [content addSubview: revealedCodeLabel];
+
+    unblockButton = [[NSButton alloc] initWithFrame: NSMakeRect(330, 115, 110, 32)];
     unblockButton.title = @"Unblock 12 min";
     unblockButton.bezelStyle = NSBezelStyleRounded;
     unblockButton.target = self;
     unblockButton.action = @selector(unblockClicked:);
     [content addSubview: unblockButton];
 
-    NSButton* revealButton = [[NSButton alloc] initWithFrame: NSMakeRect(20, 60, 160, 26)];
+    NSButton* revealButton = [[NSButton alloc] initWithFrame: NSMakeRect(20, 56, 140, 26)];
     revealButton.title = @"Show code file…";
     revealButton.bezelStyle = NSBezelStyleRounded;
     revealButton.target = self;
     revealButton.action = @selector(revealCodeFile:);
     [content addSubview: revealButton];
 
-    NSButton* regenButton = [[NSButton alloc] initWithFrame: NSMakeRect(190, 60, 160, 26)];
+    NSButton* regenButton = [[NSButton alloc] initWithFrame: NSMakeRect(170, 56, 140, 26)];
     regenButton.title = @"New code today";
     regenButton.bezelStyle = NSBezelStyleRounded;
     regenButton.target = self;
     regenButton.action = @selector(regenerateCode:);
     [content addSubview: regenButton];
 
-    statusLabel = [[NSTextField alloc] initWithFrame: NSMakeRect(20, 25, 420, 22)];
+    revealCodeToggle = [[NSButton alloc] initWithFrame: NSMakeRect(310, 56, 110, 26)];
+    revealCodeToggle.title = @"Show code";
+    revealCodeToggle.bezelStyle = NSBezelStyleRounded;
+    revealCodeToggle.target = self;
+    revealCodeToggle.action = @selector(toggleRevealCode:);
+    [content addSubview: revealCodeToggle];
+
+    statusLabel = [[NSTextField alloc] initWithFrame: NSMakeRect(20, 24, 420, 22)];
     statusLabel.editable = NO;
     statusLabel.bezeled = NO;
     statusLabel.drawsBackground = NO;
@@ -196,6 +216,15 @@ static NSString* const kBypassCodeAlphabet = @"ABCDEFGHJKMNPQRSTUVWXYZabcdefghij
 - (void)regenerateCode:(id)sender {
     [manager regenerateCodeForToday];
     [self setStatus: @"New code generated and written to your Documents folder."];
+}
+
+- (void)toggleRevealCode:(id)sender {
+    BOOL revealing = revealedCodeLabel.hidden;
+    revealedCodeLabel.hidden = !revealing;
+    revealCodeToggle.title = revealing ? @"Hide code" : @"Show code";
+    if (revealing) {
+        revealedCodeLabel.stringValue = [manager todaysCode];
+    }
 }
 
 @end
@@ -300,7 +329,7 @@ static NSString* const kBypassCodeAlphabet = @"ABCDEFGHJKMNPQRSTUVWXYZabcdefghij
          @"%@\n\n"
          @"This code is valid for today only (%@) and changes every day.\n"
          @"To use it: open SelfControl, choose \"Emergency Bypass\" from the menu bar icon,\n"
-         @"and TYPE this code by hand (paste is disabled). It lifts the block for exactly 12 minutes.\n",
+         @"and TYPE this code by hand (paste is disabled). It lifts all blocking for exactly 12 minutes.\n",
         code, [SCBypassManager todayKey]];
 
     NSError* error = nil;

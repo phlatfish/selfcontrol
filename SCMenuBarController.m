@@ -74,9 +74,9 @@
         NSDate* endDate = [[SCSettings sharedSettings] valueForKey: @"BlockEndDate"];
         NSTimeInterval remaining = [endDate timeIntervalSinceNow];
         if (remaining > 0) {
-            title = [NSString stringWithFormat: @"Blocked %@", [SCMenuBarController formatSeconds: remaining]];
+            title = [NSString stringWithFormat: @"Focus %@", [SCMenuBarController formatSeconds: remaining]];
         } else {
-            title = @"Blocked";
+            title = @"Focus";
         }
     } else {
         // find the group with the least remaining time
@@ -131,7 +131,7 @@
         NSString* endString = endDate != nil ? [NSDateFormatter localizedStringFromDate: endDate
                                                                             dateStyle: NSDateFormatterNoStyle
                                                                             timeStyle: NSDateFormatterShortStyle] : @"?";
-        NSMenuItem* blockedItem = [[NSMenuItem alloc] initWithTitle: [NSString stringWithFormat: @"Blocked until %@", endString]
+        NSMenuItem* blockedItem = [[NSMenuItem alloc] initWithTitle: [NSString stringWithFormat: @"Focus mode until %@", endString]
                                                             action: nil
                                                      keyEquivalent: @""];
         blockedItem.enabled = NO;

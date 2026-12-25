@@ -42,7 +42,7 @@
                     </button>
                     <button hidden="YES" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="100">
                         <rect key="frame" x="118" y="45" width="195" height="27"/>
-                        <buttonCell key="cell" type="push" title="Stuck? Stop block manually" bezelStyle="rounded" alignment="center" controlSize="small" state="on" borderStyle="border" inset="2" id="101">
+                        <buttonCell key="cell" type="push" title="Stuck? End focus mode" bezelStyle="rounded" alignment="center" controlSize="small" state="on" borderStyle="border" inset="2" id="101">
                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
                             <font key="font" metaFont="smallSystem"/>
                         </buttonCell>
@@ -52,7 +52,7 @@
                     </button>
                     <textField verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="6xp-dj-Vtd" userLabel="Blocklist teaser label">
                         <rect key="frame" x="11" y="7" width="302" height="16"/>
-                        <textFieldCell key="cell" lineBreakMode="truncatingTail" alignment="left" title="Blocking no sites (list is empty)" id="VwS-AD-ST9">
+                        <textFieldCell key="cell" lineBreakMode="truncatingTail" alignment="left" title="No sites in blocklist" id="VwS-AD-ST9">
                             <font key="font" metaFont="system"/>
                             <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
                             <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -78,7 +78,7 @@
                     </button>
                     <button verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="6wT-hW-OYG">
                         <rect key="frame" x="205" y="45" width="130" height="27"/>
-                        <buttonCell key="cell" type="push" title="Extend Block Timer" bezelStyle="rounded" alignment="center" controlSize="small" state="on" borderStyle="border" inset="2" id="i3S-hJ-1V7">
+                        <buttonCell key="cell" type="push" title="Extend Focus Timer" bezelStyle="rounded" alignment="center" controlSize="small" state="on" borderStyle="border" inset="2" id="i3S-hJ-1V7">
                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
                             <font key="font" metaFont="menu" size="11"/>
                         </buttonCell>
@@ -89,7 +89,7 @@
                     <textField verticalHuggingPriority="750" horizontalCompressionResistancePriority="250" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="zgk-dw-f88">
                         <rect key="frame" x="-1" y="38" width="434" height="39"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                        <textFieldCell key="cell" selectable="YES" alignment="center" title="You can't add to the blocklist or extend the block timer, because this block was started on an older version of SelfControl." id="XVK-Sr-Ukx">
+                        <textFieldCell key="cell" selectable="YES" alignment="center" title="You can't add to the blocklist or extend the focus timer, because this focus session was started on an older version of SelfControl." id="XVK-Sr-Ukx">
                             <font key="font" usesAppearanceFont="YES"/>
                             <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
                             <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -213,7 +213,7 @@ DQ
                 <subviews>
                     <textField verticalHuggingPriority="750" horizontalCompressionResistancePriority="1000" translatesAutoresizingMaskIntoConstraints="NO" id="TdS-ng-2ja">
                         <rect key="frame" x="15" y="132" width="330" height="18"/>
-                        <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" sendsActionOnEndEditing="YES" alignment="center" title="By how much time do you want to extend your block?" id="IaH-kg-kxd">
+                        <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" sendsActionOnEndEditing="YES" alignment="center" title="By how much time do you want to extend your focus session?" id="IaH-kg-kxd">
                             <font key="font" metaFont="system"/>
                             <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
                             <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>

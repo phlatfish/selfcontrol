@@ -123,7 +123,7 @@
     [timerUpdater_ invalidate];
     timerUpdater_ = nil;
 
-    [timerLabel_ setStringValue: NSLocalizedString(@"Block not active", @"block not active string")];
+    [timerLabel_ setStringValue: NSLocalizedString(@"Focus mode not active", @"focus mode not active string")];
     [timerLabel_ setFont: [[NSFontManager sharedFontManager]
                            convertFont: [timerLabel_ font]
                            toSize: 37]
@@ -415,7 +415,7 @@
     } else {
         NSAlert* alert = [[NSAlert alloc] init];
         [alert setMessageText: @"Success!"];
-        [alert setInformativeText:@"The block was cleared successfully.  You can find the log file, named SelfControl-Killer.log, in your Documents folder. If you're still having issues, please check out the SelfControl FAQ on GitHub."];
+        [alert setInformativeText:@"Focus mode was cleared successfully.  You can find the log file, named SelfControl-Killer.log, in your Documents folder. If you're still having issues, please check out the SelfControl FAQ on GitHub."];
         [alert addButtonWithTitle: @"OK"];
         [alert runModal];
     }

@@ -144,7 +144,7 @@ static NSString* timeLeftString(NSTimeInterval seconds) {
     infoLabel.drawsBackground = NO;
     infoLabel.font = smallFont;
     infoLabel.textColor = [NSColor secondaryLabelColor];
-    infoLabel.stringValue = @"Time only counts while a matching site is in the frontmost browser tab and you're active. Limits reset at midnight.";
+    infoLabel.stringValue = @"Time only counts while a matching site is in the frontmost browser tab and you're active. Limits reset at midnight. Runs independently of Special Focus Mode.";
     [content addSubview: infoLabel];
 
     [self reloadTable];

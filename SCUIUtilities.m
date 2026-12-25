@@ -30,17 +30,17 @@
     // special strings if the list is empty
     if (blocklist.count == 0) {
         if (isAllowlist) {
-            return @"Blocking the entire Internet";
+            return @"Focus mode: blocking the entire Internet";
         } else {
-            return @"Blocking nothing (blocklist is empty)";
+            return @"Focus mode: blocklist is empty, nothing will be blocked";
         }
     }
     
     NSString* startStr;
     if (isAllowlist) {
-        startStr = @"Blocking the entire Internet EXCEPT ";
+        startStr = @"Focus mode: blocking the entire Internet EXCEPT ";
     } else {
-        startStr = @"Blocking ";
+        startStr = @"Focus mode: blocking ";
     }
     
     NSMutableString* siteStr = [NSMutableString stringWithCapacity: (NSUInteger)maxStringLen];

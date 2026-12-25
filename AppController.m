@@ -109,7 +109,7 @@
 	if([defaults_ boolForKey: @"VerifyInternetConnection"] && ![SCUIUtilities networkConnectionIsAvailable]) {
 		NSAlert* networkUnavailableAlert = [[NSAlert alloc] init];
 		[networkUnavailableAlert setMessageText: NSLocalizedString(@"No network connection detected", "No network connection detected message")];
-		[networkUnavailableAlert setInformativeText:NSLocalizedString(@"A block cannot be started without a working network connection.  You can override this setting in Preferences.", @"Message when network connection is unavailable")];
+		[networkUnavailableAlert setInformativeText:NSLocalizedString(@"A focus session cannot be started without a working network connection.  You can override this setting in Preferences.", @"Message when network connection is unavailable")];
 		[networkUnavailableAlert addButtonWithTitle: NSLocalizedString(@"OK", "OK button")];
         [networkUnavailableAlert runModal];
 		return;
@@ -152,10 +152,10 @@
     }
 
     NSAlert* alert = [[NSAlert alloc] init];
-    alert.messageText = NSLocalizedString(@"That's a long block!", "Long block warning title");
-    alert.informativeText = [NSString stringWithFormat: NSLocalizedString(@"Remember that once you start the block, you can't turn it back off until the timer expires in %@ - even if you accidentally blocked a site you need. Consider starting a shorter block first, to test your list and make sure everything's working properly.", @"Long block warning message"), [SCDurationSlider timeSliderDisplayStringFromNumberOfMinutes: blockDuration]];
+    alert.messageText = NSLocalizedString(@"That's a long focus session!", "Long block warning title");
+    alert.informativeText = [NSString stringWithFormat: NSLocalizedString(@"Remember that once you start focus mode, you can't turn it back off until the timer expires in %@ - even if you accidentally block a site you need. Consider starting a shorter session first, to test your list and make sure everything's working properly.", @"Long block warning message"), [SCDurationSlider timeSliderDisplayStringFromNumberOfMinutes: blockDuration]];
     [alert addButtonWithTitle: NSLocalizedString(@"Cancel", @"Button to cancel a long block")];
-    [alert addButtonWithTitle: NSLocalizedString(@"Start Block Anyway", "Button to start a long block despite warnings")];
+    [alert addButtonWithTitle: NSLocalizedString(@"Start Focus Mode Anyway", "Button to start a long block despite warnings")];
     alert.showsSuppressionButton = YES;
 
     NSModalResponse modalResponse = [alert runModal];
@@ -220,7 +220,7 @@
             // (but we can't send it from the selfcontrold process, because it's running as root)
             NSUserNotificationCenter* userNoteCenter = [NSUserNotificationCenter defaultUserNotificationCenter];
             NSUserNotification* endedNote = [NSUserNotification new];
-            endedNote.title = @"Your SelfControl block has ended!";
+            endedNote.title = @"Your focus mode session has ended!";
             endedNote.informativeText = @"All sites are now accessible.";
             [userNoteCenter deliverNotification: endedNote];
 
@@ -241,11 +241,11 @@
         if(!self.addingBlock) {
 			[blockDurationSlider_ setEnabled: YES];
 			[editBlocklistButton_ setEnabled: YES];
-			[submitButton_ setTitle: NSLocalizedString(@"Start Block", @"Start button")];
+			[submitButton_ setTitle: NSLocalizedString(@"Start Focus Mode", @"Start button")];
 		} else {
 			[blockDurationSlider_ setEnabled: NO];
 			[editBlocklistButton_ setEnabled: NO];
-			[submitButton_ setTitle: NSLocalizedString(@"Starting Block", @"Starting Block button")];
+			[submitButton_ setTitle: NSLocalizedString(@"Starting Focus Mode", @"Starting button")];
 		}
 
 		// if block's off, and we haven't shown it yet, show the first-time modal
@@ -543,7 +543,7 @@
 	if([defaults_ boolForKey: @"VerifyInternetConnection"] && ![SCUIUtilities networkConnectionIsAvailable]) {
 		NSAlert* networkUnavailableAlert = [[NSAlert alloc] init];
 		[networkUnavailableAlert setMessageText: NSLocalizedString(@"No network connection detected", "No network connection detected message")];
-		[networkUnavailableAlert setInformativeText:NSLocalizedString(@"A block cannot be started without a working network connection.  You can override this setting in Preferences.", @"Message when network connection is unavailable")];
+		[networkUnavailableAlert setInformativeText:NSLocalizedString(@"A focus session cannot be started without a working network connection.  You can override this setting in Preferences.", @"Message when network connection is unavailable")];
 		[networkUnavailableAlert addButtonWithTitle: NSLocalizedString(@"OK", "OK button")];
         [networkUnavailableAlert runModal];
 		return;
