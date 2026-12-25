@@ -46,6 +46,14 @@ static NSString* const kBypassCodeAlphabet = @"ABCDEFGHJKMNPQRSTUVWXYZabcdefghij
         static NSTextView* sharedEditor = nil;
         if (sharedEditor == nil) {
             sharedEditor = [[SCNoPasteFieldEditor alloc] init];
+            // the code must be typed exactly — disable anything that could
+            // silently alter it (autocorrect, smart quotes/dashes, completion)
+            sharedEditor.automaticSpellingCorrectionEnabled = NO;
+            sharedEditor.automaticTextReplacementEnabled = NO;
+            sharedEditor.automaticQuoteSubstitutionEnabled = NO;
+            sharedEditor.automaticDashSubstitutionEnabled = NO;
+            sharedEditor.automaticTextCompletionEnabled = NO;
+            sharedEditor.automaticDataDetectionEnabled = NO;
         }
         [sharedEditor setDelegate: anObject];
         return sharedEditor;
@@ -116,6 +124,7 @@ static NSString* const kBypassCodeAlphabet = @"ABCDEFGHJKMNPQRSTUVWXYZabcdefghij
     codeField.font = [NSFont monospacedSystemFontOfSize: 16 weight: NSFontWeightRegular];
     codeField.placeholderString = @"Type 32-character code";
     codeField.delegate = self;
+    codeField.automaticTextCompletionEnabled = NO;
     // also block drag-and-drop text insertion
     [codeField registerForDraggedTypes: @[]];
     [content addSubview: codeField];
@@ -178,7 +187,8 @@ static NSString* const kBypassCodeAlphabet = @"ABCDEFGHJKMNPQRSTUVWXYZabcdefghij
 }
 
 - (void)unblockClicked:(id)sender {
-    NSString* typedCode = [codeField.stringValue stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    NSString* typedCode = [[codeField.stringValue componentsSeparatedByCharactersInSet: [NSCharacterSet whitespaceAndNewlineCharacterSet]]
+                           componentsJoinedByString: @""];
     NSString* realCode = [manager todaysCode];
 
     // quick local sanity check so obvious typos don't hit the daemon
@@ -360,6 +370,10 @@ static NSString* const kBypassCodeAlphabet = @"ABCDEFGHJKMNPQRSTUVWXYZabcdefghij
 
 - (void)bypassWithTypedCode:(NSString*)typedCode completion:(void(^)(NSError* _Nullable))completion {
     NSString* realCode = [self todaysCode];
+
+    // ignore any whitespace the user may have accidentally typed
+    typedCode = [[typedCode componentsSeparatedByCharactersInSet: [NSCharacterSet whitespaceAndNewlineCharacterSet]]
+                 componentsJoinedByString: @""];
 
     if (typedCode.length != realCode.length) {
         completion([NSError errorWithDomain: @"org.eyebeam.SelfControl" code: 1001
