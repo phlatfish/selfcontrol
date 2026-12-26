@@ -23,6 +23,9 @@ NS_ASSUME_NONNULL_BEGIN
 // XPC method to get version of the installed daemon
 - (void)getVersionWithReply:(void(^)(NSString * version))reply;
 
+// XPC method to get the build hash of the installed daemon (used to detect stale helpers)
+- (void)getBuildHashWithReply:(void(^)(NSString * buildHash))reply;
+
 // XPC method to register today's daily bypass code (stores a hash only)
 - (void)registerDailyBypassCode:(NSString*)code authorization:(NSData *)authData reply:(void(^)(NSError* error))reply;
 

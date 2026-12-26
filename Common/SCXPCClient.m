@@ -150,8 +150,23 @@
     [self getVersion:^(NSString* daemonVersion, NSError* versionError) {
         if (versionError == nil &&
             [SELFCONTROL_VERSION_STRING compare: daemonVersion options: NSNumericSearch] != NSOrderedDescending) {
-            NSLog(@"Daemon already installed and up-to-date (version %@); skipping helper reinstall.", daemonVersion);
-            callback(nil);
+            // version matches; also compare build hashes so a stale daemon from
+            // an earlier build of the same version gets reinstalled. A daemon
+            // built before getBuildHashWithReply existed errors here, which we
+            // treat as outdated.
+            [self getBuildHash:^(NSString* daemonBuildHash, NSError* hashError) {
+                if (hashError == nil && [daemonBuildHash isEqualToString: SELFCONTROL_BUILD_HASH]) {
+                    NSLog(@"Daemon already installed and up-to-date (version %@, build %@); skipping helper reinstall.", daemonVersion, daemonBuildHash);
+                    callback(nil);
+                } else {
+                    if (hashError != nil) {
+                        NSLog(@"Daemon does not report a build hash (%@); reinstalling.", hashError);
+                    } else {
+                        NSLog(@"Daemon build %@ is stale (current build %@); reinstalling.", daemonBuildHash, SELFCONTROL_BUILD_HASH);
+                    }
+                    [self blessDaemonWithCallback: callback];
+                }
+            }];
             return;
         }
         if (versionError != nil) {
@@ -303,6 +318,21 @@
                 reply(nil, proxyError);
             }] getVersionWithReply:^(NSString * _Nonnull version) {
                 reply(version, nil);
+            }];
+        }
+    }];
+}
+
+- (void)getBuildHash:(void(^)(NSString* buildHash, NSError* error))reply {
+    [self connectAndExecuteCommandBlock:^(NSError * connectError) {
+        if (connectError != nil) {
+            reply(nil, connectError);
+        } else {
+            [[self.daemonConnection remoteObjectProxyWithErrorHandler:^(NSError * proxyError) {
+                NSLog(@"Failed to get daemon build hash with remote object proxy error: %@", proxyError);
+                reply(nil, proxyError);
+            }] getBuildHashWithReply:^(NSString * _Nonnull buildHash) {
+                reply(buildHash, nil);
             }];
         }
     }];

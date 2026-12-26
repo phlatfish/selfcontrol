@@ -110,4 +110,12 @@
     reply(SELFCONTROL_VERSION_STRING);
 }
 
+// Part of the HelperToolProtocol.  Returns the build hash of the daemon so the
+// app can detect a stale helper even when the marketing version is unchanged.
+// Like getVersion, this never requires authorization.
+- (void)getBuildHashWithReply:(void(^)(NSString * buildHash))reply {
+    NSLog(@"XPC method called: getBuildHashWithReply");
+    reply(SELFCONTROL_BUILD_HASH);
+}
+
 @end

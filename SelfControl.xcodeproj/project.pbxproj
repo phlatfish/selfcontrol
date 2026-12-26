@@ -3728,7 +3728,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# buildNumber=$(xcodebuild -project SelfControl.xcodeproj/ -showBuildSettings | grep \"CURRENT_PROJECT_VERSION\" | sed 's/[ ]*CURRENT_PROJECT_VERSION = //')\nNEW_VERSION_HEADER=\"#define SELFCONTROL_VERSION_STRING @\\\"${MARKETING_VERSION}\\\"\"\nif [ \"$(cat \"${PROJECT_DIR}/version-header.h\" 2>/dev/null)\" != \"$NEW_VERSION_HEADER\" ]; then\n    echo \"$NEW_VERSION_HEADER\" > \"${PROJECT_DIR}/version-header.h\"\nfi\n";
+			shellScript = "\"${SRCROOT}/Scripts/generate-version-header.sh\"";
 		};
 		CB5E5FF81C3A5FD10038F331 /* ShellScript */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -3758,7 +3758,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "NEW_VERSION_HEADER=\"#define SELFCONTROL_VERSION_STRING @\\\"${MARKETING_VERSION}\\\"\"\nif [ \"$(cat \"${PROJECT_DIR}/version-header.h\" 2>/dev/null)\" != \"$NEW_VERSION_HEADER\" ]; then\n    echo \"$NEW_VERSION_HEADER\" > \"${PROJECT_DIR}/version-header.h\"\nfi\n";
+			shellScript = "\"${SRCROOT}/Scripts/generate-version-header.sh\"";
 		};
 		CB81A92E25B7B4B8006956F7 /* ShellScript */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -3775,7 +3775,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Type a script or drag a script file from your workspace to insert its path.\nNEW_VERSION_HEADER=\"#define SELFCONTROL_VERSION_STRING @\\\"${MARKETING_VERSION}\\\"\"\nif [ \"$(cat \"${PROJECT_DIR}/version-header.h\" 2>/dev/null)\" != \"$NEW_VERSION_HEADER\" ]; then\n    echo \"$NEW_VERSION_HEADER\" > \"${PROJECT_DIR}/version-header.h\"\nfi\n";
+			shellScript = "\"${SRCROOT}/Scripts/generate-version-header.sh\"";
 		};
 		D76E3B7390CC3DD10C32CD7F /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
