@@ -18,6 +18,8 @@
 @property (atomic, strong, readwrite) NSXPCConnection* daemonConnection;
 @property (atomic, copy, readwrite) NSData* authorization;
 
+- (void)blessDaemonWithCallback:(void(^)(NSError*))callback;
+
 @end
 
 @implementation SCXPCClient
@@ -140,7 +142,28 @@
 - (void)installDaemon:(void(^)(NSError*))callback {
     // make sure authorization is set up (if we haven't connected yet)
     [self setupAuthorization];
-    
+
+    // If the daemon is already installed, reachable, and at least as new as
+    // this app, there's no need to re-bless the helper — SMJobBless prompts
+    // for admin credentials every time it runs. Verify the running daemon and
+    // skip straight to success; only bless when it's missing or outdated.
+    [self getVersion:^(NSString* daemonVersion, NSError* versionError) {
+        if (versionError == nil &&
+            [SELFCONTROL_VERSION_STRING compare: daemonVersion options: NSNumericSearch] != NSOrderedDescending) {
+            NSLog(@"Daemon already installed and up-to-date (version %@); skipping helper reinstall.", daemonVersion);
+            callback(nil);
+            return;
+        }
+        if (versionError != nil) {
+            NSLog(@"Daemon not reachable (%@); installing helper tool.", versionError);
+        } else {
+            NSLog(@"Daemon version %@ is older than app version %@; reinstalling.", daemonVersion, SELFCONTROL_VERSION_STRING);
+        }
+        [self blessDaemonWithCallback: callback];
+    }];
+}
+
+- (void)blessDaemonWithCallback:(void(^)(NSError*))callback {
     AuthorizationItem blessRight = {
         kSMRightBlessPrivilegedHelper, 0, NULL, 0
     };
